@@ -103,7 +103,9 @@ Before running `deploy.sh`:
      OPNSENSE_API_KEY=...
      OPNSENSE_API_SECRET=...
      ```
-   - Verify: `make api-health PLATFORM=opnsense`.
+   - Verify: `make api-health PLATFORM=opnsense`. The probe calls
+     `GET /api/ids/service/status`, so the API user needs the
+     **Services: Intrusion Detection** privilege.
    - OPNsense core does **not** support JWT — `API_AUTH_MODE=jwt` with
      OPNsense fails at `api_init` with a clear error.
 
