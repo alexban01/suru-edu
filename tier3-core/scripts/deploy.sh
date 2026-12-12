@@ -1016,7 +1016,7 @@ cmd_status() {
         --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}n/a{{end}}' \
         -- "$cname")"
       ports="$(docker inspect \
-        --format='{{range $p,$c := .NetworkSettings.Ports}}{{$p}}->{{(index $c 0).HostPort}} {{end}}' \
+        --format='{{range $p,$c := .NetworkSettings.Ports}}{{if $c}}{{$p}}->{{(index $c 0).HostPort}} {{end}}{{end}}' \
         -- "$cname" 2>/dev/null | tr -d '\n' | sed 's/ $//')"
       case "$health" in
         healthy)   health="${C_GREEN}healthy${C_RESET}" ;;
