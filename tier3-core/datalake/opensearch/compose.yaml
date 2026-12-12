@@ -600,6 +600,8 @@ services:
       - ALL
     read_only: true
     tmpfs:
+      # exec: provision_smtp_keystore_auth runs opensearch-keystore (a JVM tool),
+      # which loads the same BC-FIPS native library from /tmp as the node.
       - /tmp:size=16m,mode=1777,exec
     volumes:
       - ../../config/opensearch/security-analytics/detectors:/config/detectors:ro
@@ -656,7 +658,7 @@ services:
       - ALL
     read_only: true
     tmpfs:
-      - /tmp:size=16m,mode=1777,exec
+      - /tmp:size=16m,mode=1777
     volumes:
       - ../../../tier2-telemetry/threat-intel/stix2:/config/threat-intel/stix2:ro
       - ../../scripts/apply-threat-intel.sh:/apply-threat-intel.sh:ro
