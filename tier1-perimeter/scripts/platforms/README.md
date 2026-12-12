@@ -25,7 +25,8 @@ driver, checked by `scripts/lib/tests/test-sudo-allowlist.sh`) and the API
 account are documented in
 [`../../docs/privilege-matrix-pfsense.md`](../../docs/privilege-matrix-pfsense.md).
 A driver change that adds a root-run binary updates the matrix in the same
-change. The OPNsense scaffold has no matrix yet.
+change. The OPNsense driver's accounts, commands and API endpoints are in
+[`../../docs/privilege-matrix-opnsense.md`](../../docs/privilege-matrix-opnsense.md).
 
 ## SSH connection reuse
 
