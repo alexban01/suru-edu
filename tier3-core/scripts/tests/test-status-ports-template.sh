@@ -13,6 +13,10 @@ name="suru-test-status-ports-$$"
 if ! docker info >/dev/null 2>&1; then
   echo "SKIP: docker not available"; exit 0
 fi
+if ! docker image inspect "${image}" >/dev/null 2>&1 \
+   && ! docker pull -q "${image}" >/dev/null 2>&1; then
+  echo "SKIP: ${image} not present and cannot be pulled (offline?)"; exit 0
+fi
 
 fmt="$(grep -o "{{range \$p,\$c := .NetworkSettings.Ports}}[^']*" "${deploy}")"
 [[ -n "${fmt}" ]] || { echo "FAIL: PORTS template not found in deploy.sh"; exit 1; }

@@ -45,6 +45,8 @@ bash scripts/import-dashboards.sh
 
 See [`docs/deployment.md`](./docs/deployment.md) for the full step-by-step guide.
 
+Run the Tier 3 script tests with `make -C tier3-core test`. Tests that need Docker print `SKIP` when it is unavailable.
+
 ---
 
 ## Directory Structure
