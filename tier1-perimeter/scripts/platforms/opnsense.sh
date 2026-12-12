@@ -391,7 +391,33 @@ _platform_deploy() {
   #        OPNsense 24.x validation.]
   echo "[opnsense] WARN: Suricata deploy skipped — direct SCP to /usr/local/etc/suricata/suricata.yaml"
   echo "[opnsense]       is overwritten by os-ids on configctl reload. Use os-ids API (TODO)."
-  _opn_deploy_file "${_OPN_RENDERED_ZEEK_LOCAL}"    "${_OPN_REMOTE_ZEEK_LOCAL}"
+
+  # Zeek is not part of OPNsense core, and OPNsense 26.7 ships no Zeek package
+  # or plugin, so /usr/local/share/zeek/site is usually missing and the SCP
+  # below would fail the deploy. Probe for zeekctl (read-only, also in dry-run)
+  # and skip the Zeek stage with a warning when it is absent. `test` exits 1
+  # when the file is missing; any other status (ssh's 255) means the probe
+  # itself failed, which must not be reported as "Zeek not found". In a real
+  # run that fails the deploy with an explicit revert (`return` does not fire
+  # the ERR trap, see the unbound stage above).
+  local _opn_zeek=false _opn_zeek_rc=0
+  ssh "${ssh_opts[@]}" "${ssh_user}@${target}" "test -x /usr/local/bin/zeekctl" < /dev/null 2>/dev/null \
+    || _opn_zeek_rc=$?
+  case "${_opn_zeek_rc}" in
+    0) _opn_zeek=true
+       _opn_deploy_file "${_OPN_RENDERED_ZEEK_LOCAL}" "${_OPN_REMOTE_ZEEK_LOCAL}" ;;
+    1) echo "[opnsense] WARN: Zeek not found on the router (no /usr/local/bin/zeekctl) — skipping the Zeek stage." ;;
+    *) if [[ "${dry_run}" == "true" ]]; then
+         echo "[opnsense] WARN: (dry-run) could not probe the router for Zeek (ssh rc=${_opn_zeek_rc}) — Zeek stage not shown."
+       else
+         echo "[opnsense] ERROR: could not probe the router for Zeek (ssh rc=${_opn_zeek_rc})." >&2
+         if [[ -n "${_opn_backup_remote}" ]]; then
+           trap - ERR
+           _opn_revert || echo "[opnsense] CRITICAL: revert after the Zeek probe failure did not complete — see above." >&2
+         fi
+         return 1
+       fi ;;
+  esac
 
   # envsubst does not recognise the @@VAR@@ token style — use sed instead so
   # the deployed config has real values, not literal placeholders.
@@ -436,7 +462,7 @@ _platform_deploy() {
   echo "[opnsense] HW tuning: STUB — OPNsense-specific applier paths not yet verified."
 
   _opn_remote_exec "configctl ids restart" || _opn_remote_exec "service suricata onerestart"
-  _opn_remote_exec "zeekctl deploy"
+  [[ "${_opn_zeek}" == "true" ]] && _opn_remote_exec "zeekctl deploy"
 
   # Deploy mutations complete — disarm auto-revert so verify/validate
   # blocks below don't roll us back on informational failures.

@@ -265,6 +265,14 @@ settings (`zeek_iface` label, capture filter). These are re-applied on `make dep
 but are non-load-bearing if lost to a GUI save — losing them does not stop Zeek
 from generating protocol logs.
 
+**OPNsense:** OPNsense ships no Zeek package or plugin. Before the Zeek stage the
+OPNsense driver probes the router for `/usr/local/bin/zeekctl`. If it is absent,
+the driver prints `WARN: Zeek not found on the router` and skips both the
+`local.zeek` copy and `zeekctl deploy`; the rest of the deploy continues. If the
+probe itself fails (ssh exits with any status other than 0 or 1), a real deploy
+stops with an error and reverts `config.xml`; a dry run prints a warning and goes
+on.
+
 **Intel path invariant:** the intel read path in `suru-base.zeek` is
 `/usr/local/share/zeek/intel/suru-ioc.dat`. This must always match
 `_PF_REMOTE_ZEEK_INTEL_DIR` in `scripts/platforms/pfsense.sh`. Never change
