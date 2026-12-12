@@ -93,6 +93,9 @@ One-time, per host:
    (or call `tier4-operations/frontdoor/proxy/scripts/generate-frontdoor-cert.sh`
    directly). Signs `certs/frontdoor.pem` with the SURU root CA; SAN
    includes every entry in `FRONTDOOR_MDNS_ALIASES` plus `FRONTDOOR_IP`.
+   nginx runs as uid 101, so `certs/frontdoor-key.pem` (mode `0600`) must be
+   owned by `101:101`. The script does this when run as root; otherwise it
+   prints the `sudo chown 101:101 …` command to run.
 
 LAN name resolution comes from two places:
 
