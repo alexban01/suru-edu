@@ -1,5 +1,5 @@
 # SURU-EDU — CI Pipeline
-# lint → test (go vet/build/test) + gosec → scan (trivy, semgrep)
+# lint → test (go vet/build/test) + gosec → scan (trivy, semgrep); harness
 #
 # Actions pinned to full commit SHAs (immutable).
 # Tags are mutable and were weaponised in the March 2026 supply chain attack
@@ -103,6 +103,34 @@ jobs:
           pip install --quiet sigma-cli
           find tier2-telemetry/sigma/rules -name '*.yml' -print0 \
             | xargs -0 -n1 sigma check
+
+  # ────────────────────────────────────────────────────────────
+  # 1b. Harness — the same script as `make ci` (tools/harness/ci-local.sh):
+  #     agent-harness checks (AGENTS.md budget, rule index, named paths,
+  #     per-tool adapters in sync, hook configuration, hidden characters),
+  #     verification by asset type, and every tests/test-*.sh in the tree
+  #     (tier 1 driver and lib tests, Logstash pipeline tests, the guard and
+  #     the harness map). Not a required check; docs/process/ci-and-gates.md.
+  # ────────────────────────────────────────────────────────────
+  harness:
+    name: Harness
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install verifier tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+
+      - name: make ci
+        run: bash tools/harness/ci-local.sh
 
   # ────────────────────────────────────────────────────────────
   # 2. Test — go vet / build / test (SEC-083)

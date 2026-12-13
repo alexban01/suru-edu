@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+#
+# git commit-msg hook (docs/process/git-workflow.md). Installed with
+# `make install-hooks`.
+#
+#   1. The subject line is a conventional commit. Merge, revert, fixup and
+#      squash subjects written by git pass.
+#   2. The message carries a Developer Certificate of Origin sign-off
+#      (`git commit -s`), as CONTRIBUTING.md requires.
+set -euo pipefail
+
+msg="${1:?commit message file}"
+
+subject="$(sed -n '/^[^#]/{p;q;}' "${msg}")"
+case "${subject}" in
+  Merge\ * | Revert\ * | fixup!\ * | squash!\ * | amend!\ *) exit 0 ;;
+esac
+
+types="${HARNESS_COMMIT_TYPES:-feat|fix|docs|refactor|test|chore|security|perf|build|ci|style|revert}"
+if [[ ! "${subject}" =~ ^(${types})(\([a-z0-9._/-]+\))?!?:\ .+ ]]; then
+  printf 'commit-msg: the subject is not a conventional commit:\n  %s\n' "${subject}" >&2
+  printf '  expected: <type>(<scope>): <what changed>, type one of: %s\n' "${types//|/, }" >&2
+  printf '  example:  fix(tier1): restore unbound drop-in on OPNsense revert\n' >&2
+  exit 1
+fi
+
+if ! grep -qE '^Signed-off-by: .+ <[^>]+>[[:space:]]*$' "${msg}"; then
+  printf 'commit-msg: no DCO sign-off. Commit with `git commit -s` (CONTRIBUTING.md, "Workflow").\n' >&2
+  exit 1
+fi
+exit 0

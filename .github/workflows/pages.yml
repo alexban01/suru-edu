@@ -1,0 +1,76 @@
+name: pages
+
+# Publishes the agent harness map, and only the map, as this repository's
+# GitHub Pages site: docs/harness-map.html becomes its index.html. Nothing else
+# in the repository is served.
+#
+# tools/harness/pages-check.sh decides first: a public repository publishes;
+# a private or internal one publishes only when its Pages site is itself
+# private. Otherwise nothing is deployed and the run says why.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/harness-map.html
+      - .github/workflows/pages.yml
+      - tools/harness/pages-check.sh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      deploy: ${{ steps.check.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: May the site be published?
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/harness/pages-check.sh "${GITHUB_REPOSITORY}"
+
+      - name: The site is the harness map alone
+        if: steps.check.outputs.deploy == 'true'
+        run: |
+          set -euo pipefail
+          site="${RUNNER_TEMP}/site"
+          mkdir -p "${site}"
+          cp docs/harness-map.html "${site}/index.html"
+          touch "${site}/.nojekyll"
+
+      - if: steps.check.outputs.deploy == 'true'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    name: Deploy
+    needs: build
+    if: needs.build.outputs.deploy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1

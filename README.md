@@ -106,6 +106,26 @@ produced without your own understanding will be probed with targeted questions,
 and you are expected to explain and defend the root cause, the fix and the test
 without the assistant. State in the pull request where you used one.
 
+### Working with an AI coding agent
+
+The repository carries an agent harness, so Claude Code, GitHub Copilot and
+Antigravity all follow the same rules here: [`AGENTS.md`](./AGENTS.md) is what
+every agent reads first, with the working rules in
+[`docs/process/`](./docs/process/). Agents check fit against
+[`ARCHITECTURE.md`](./ARCHITECTURE.md), cite evidence for every claim, refuse
+to read keys, `.env` files or firewall backups, and draft the pull request's
+AI assistance section truthfully. Before you open a pull request, ask your
+agent to run the `defend` skill: it asks you the questions a reviewer would.
+
+**[Open the harness map](https://cybrd0ne.github.io/suru-edu/)**. It shows
+every part of the harness by process and by who starts it (you, the agent,
+the hooks, CI or the maintainer), the detection-content checks, and what was
+left out and why. The page is
+[`docs/harness-map.html`](./docs/harness-map.html), one self-contained file;
+the `pages` workflow publishes it, and nothing else, whenever it changes on
+`main`. To read it from a clone: `open docs/harness-map.html` (macOS) or
+`xdg-open docs/harness-map.html` (Linux).
+
 ---
 
 ## Contribution workflow
@@ -118,14 +138,13 @@ The step-by-step guide, from forking to the merged PR, is in
 # 1. Fork on GitHub, then clone your fork
 git clone https://github.com/<your-user>/suru-edu.git
 cd suru-edu
+make install-hooks                          # conventional commit + sign-off, no push to main
 
 # 2. Branch from main
 git switch -c fix/opnsense-<short-name>     # or feature/<short-name>, docs/<short-name>
 
 # 3. Change, then verify locally what CI will run
-find . -name '*.sh' -print0 | xargs -0 shellcheck --severity=warning
-bash tier2-telemetry/build/tests/test-render.sh --verbose
-bash tier2-telemetry/sigma/validate-sigma-rules.sh
+make ci                                     # shellcheck, compose, Sigma, every tests/test-*.sh, ...
 
 # 4. Commit with a Conventional Commit message and a DCO sign-off
 git commit -s -m "fix(tier1): restore unbound drop-in on OPNsense revert"

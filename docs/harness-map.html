@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>suru-edu Harness Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Every part of the suru-edu agent harness, by process and by who starts it: instructions, rules, skills, guards, git hooks, CI and the tools that keep three AI coding tools in sync.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+/* Layout: a working chart. Brand bar with the views; the selected view as stage
+   columns read left to right; a detail pane on the right (below on phones).
+   Tokens: paper and ink, one blue accent; light first. */
+:root {
+  color-scheme: light;
+  --ground: #f3f1ec; --ground-2: #ece9e1; --chrome: #fbfaf7; --card: #ffffff; --raised: #fbfaf7; --sunken: #f0eee6;
+  --hover: rgba(43,116,192,0.07);
+  --ink-strong: #0f1115; --ink: #3a3f47; --ink-muted: #5f646d;
+  --hairline: #ddd9d0; --line-strong: #c4bfb3; --control: #8a8f98;
+  --accent: #2b74c0; --accent-text: #1f63a8; --accent-soft: rgba(43,116,192,0.10); --accent-border: rgba(43,116,192,0.55); --ring: #1f63a8;
+  --ok: #0f7a4a; --warn: #8a5a00; --unknown: #5f6f84;
+  --ok-soft: rgba(15,122,74,0.10); --warn-soft: rgba(138,90,0,0.10); --unknown-soft: rgba(95,111,132,0.12);
+  --who-you: #1f63a8; --who-agent: #3a3f47; --who-muted: #5f646d;
+  --f-ui: "Fira Sans", "Segoe UI", system-ui, sans-serif;
+  --f-read: "Literata", Georgia, "Times New Roman", serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r: 10px; --r-sm: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #0f1115; --ground-2: #0e2140; --chrome: #13161c; --card: #181c23; --raised: #161a21; --sunken: #0b0d11;
+    --hover: rgba(77,155,224,0.10);
+    --ink-strong: #f3f1ec; --ink: #d6d3cb; --ink-muted: #a3a8b1;
+    --hairline: rgba(214,211,203,0.14); --line-strong: rgba(214,211,203,0.28); --control: #8a8f98;
+    --accent: #4d9be0; --accent-text: #7db8ea; --accent-soft: rgba(77,155,224,0.14); --accent-border: rgba(77,155,224,0.55); --ring: #7db8ea;
+    --ok: #3fcf8e; --warn: #f2b84b; --unknown: #93a1b5;
+    --ok-soft: rgba(63,207,142,0.14); --warn-soft: rgba(242,184,75,0.14); --unknown-soft: rgba(147,161,181,0.14);
+    --who-you: #7db8ea; --who-agent: #d6d3cb; --who-muted: #a3a8b1;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #0f1115; --ground-2: #0e2140; --chrome: #13161c; --card: #181c23; --raised: #161a21; --sunken: #0b0d11;
+  --hover: rgba(77,155,224,0.10);
+  --ink-strong: #f3f1ec; --ink: #d6d3cb; --ink-muted: #a3a8b1;
+  --hairline: rgba(214,211,203,0.14); --line-strong: rgba(214,211,203,0.28); --control: #8a8f98;
+  --accent: #4d9be0; --accent-text: #7db8ea; --accent-soft: rgba(77,155,224,0.14); --accent-border: rgba(77,155,224,0.55); --ring: #7db8ea;
+  --ok: #3fcf8e; --warn: #f2b84b; --unknown: #93a1b5;
+  --ok-soft: rgba(63,207,142,0.14); --warn-soft: rgba(242,184,75,0.14); --unknown-soft: rgba(147,161,181,0.14);
+  --who-you: #7db8ea; --who-agent: #d6d3cb; --who-muted: #a3a8b1;
+}
+* { box-sizing: border-box; }
+html { background: var(--ground); }
+body { margin: 0; min-height: 100vh; color: var(--ink); font: 14px/1.5 var(--f-ui); background: linear-gradient(180deg, var(--ground) 60%, var(--ground-2)); background-attachment: fixed; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--chrome); }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--chrome); border-bottom: 1px solid var(--hairline); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-block: 12px; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand svg.logo { height: 34px; width: auto; flex: none; }
+.brand h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.015em; color: var(--ink-strong); }
+.brand .sub { display: block; color: var(--ink-muted); font-size: 12.5px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; align-items: center; }
+.search { display: flex; align-items: center; gap: 6px; background: var(--sunken); border: 1px solid var(--control); border-radius: var(--r-sm); padding: 0 8px; }
+.search input { all: unset; width: 13em; max-width: 46vw; font: 13px var(--f-mono); color: var(--ink-strong); padding-block: 6px; }
+.search input::placeholder { color: var(--ink-muted); }
+.search:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; }
+.chip-toggle { font: 600 13px var(--f-ui); color: var(--ink); background: transparent; border: 1px solid var(--line-strong); border-radius: 999px; padding: 4px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.chip-toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-border); color: var(--ink-strong); }
+.chip-toggle:hover { background: var(--hover); }
+.chip-toggle:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+nav.views { display: flex; gap: 4px; overflow-x: auto; padding-block: 0 8px; scrollbar-width: thin; }
+nav.views a { flex: none; text-decoration: none; color: var(--ink); font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: var(--r-sm); border: 1px solid transparent; }
+nav.views a:hover { background: var(--hover); }
+nav.views a[aria-current="page"] { color: var(--ink-strong); background: var(--accent-soft); border-color: var(--accent-border); }
+nav.views .sep { flex: none; width: 1px; background: var(--hairline); margin: 4px 6px; }
+nav.views .count { font: 500 11px var(--f-mono); color: var(--ink-muted); margin-left: 4px; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; padding-block: 20px 48px; align-items: start; }
+@media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr); } }
+.intro { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; align-items: end; }
+.intro h2 { margin: 0 0 4px; font-size: 22px; font-weight: 600; letter-spacing: -0.015em; color: var(--ink-strong); text-wrap: balance; }
+.intro p { margin: 0; max-width: 68ch; font: 15.5px/1.6 var(--f-read); color: var(--ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink-muted); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.board { overflow-x: auto; padding-bottom: 6px; }
+.stages { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(210px, 1fr); gap: 28px; min-width: min-content; }
+@media (max-width: 720px) { .stages { grid-auto-flow: row; grid-auto-columns: auto; gap: 30px; min-width: 0; } }
+.stage { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.stage + .stage::before { content: ""; position: absolute; left: -21px; top: 13px; width: 12px; height: 12px; border-top: 2px solid var(--line-strong); border-right: 2px solid var(--line-strong); transform: rotate(45deg); }
+@media (max-width: 720px) { .stage + .stage::before { left: 50%; top: -22px; transform: translateX(-50%) rotate(135deg); } }
+.stage-head { padding: 6px 2px 8px; border-bottom: 1px solid var(--hairline); }
+.stage-head h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink-strong); letter-spacing: -0.015em; }
+.stage-head p { margin: 2px 0 0; font-size: 12px; color: var(--ink-muted); }
+.node { all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: start; width: 100%; padding: 9px 10px; border-radius: var(--r-sm); cursor: pointer; background: var(--card); border: 1px solid var(--hairline); transition: background .15s, border-color .15s, opacity .15s; }
+.node:hover { background: var(--hover); border-color: var(--line-strong); }
+.node:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.node[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent-border); }
+.node.proposed { background: transparent; border-style: dashed; border-color: var(--line-strong); }
+.node.dim { opacity: .28; }
+.node .g { grid-row: 1 / span 2; margin-top: 2px; }
+.node .nm { font: 500 13px var(--f-mono); color: var(--ink-strong); overflow-wrap: anywhere; }
+.node .meta { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 11.5px; color: var(--ink-muted); align-items: center; }
+.node .flag { font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.flag.warn { color: var(--warn); } .flag.pending, .flag.proposed { color: var(--unknown); }
+.gl { width: 14px; height: 14px; flex: none; display: inline-block; vertical-align: -2px; }
+.who-you { color: var(--who-you); } .who-agent, .who-both { color: var(--who-agent); } .who-ci, .who-hook, .who-always, .who-generated { color: var(--who-muted); }
+aside.detail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 118px); background: var(--raised); border: 1px solid var(--hairline); border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+@media (max-width: 1100px) { aside.detail { position: static; } }
+.detail .empty { color: var(--ink-muted); font: 15px/1.6 var(--f-read); margin: 0; }
+.detail h3 { margin: 0; font: 600 18px var(--f-mono); color: var(--ink-strong); overflow-wrap: anywhere; letter-spacing: -0.01em; }
+.detail .row { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill { display: inline-flex; align-items: center; gap: 5px; font: 600 12px var(--f-ui); padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--ink); }
+.pill.ok { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+.pill.warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+.pill.unknown { color: var(--unknown); background: var(--unknown-soft); border-color: transparent; }
+.detail dl { margin: 0; display: grid; gap: 12px; }
+.detail dt, .detail .label { font-size: 12px; font-weight: 600; color: var(--ink-muted); margin-bottom: 4px; }
+.detail dd { margin: 0; font: 15px/1.6 var(--f-read); color: var(--ink); }
+.detail dd.mono { font: 12.5px/1.5 var(--f-mono); color: var(--ink-strong); background: var(--sunken); padding: 6px 8px; border-radius: var(--r-sm); overflow-wrap: anywhere; }
+.detail .warnbox { border-left: 3px solid var(--warn); background: var(--warn-soft); padding: 8px 10px; border-radius: 0 var(--r-sm) var(--r-sm) 0; font: 14px/1.55 var(--f-read); color: var(--ink); }
+.detail .warnbox b { font-family: var(--f-ui); color: var(--warn); }
+.links { display: flex; flex-wrap: wrap; gap: 6px; }
+.links a { font: 600 12px var(--f-ui); color: var(--accent-text); text-decoration: none; border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 9px; }
+.links a:hover { background: var(--hover); }
+.links button { all: unset; cursor: pointer; font: 500 12px var(--f-mono); color: var(--ink-strong); border: 1px solid var(--hairline); border-radius: var(--r-sm); padding: 3px 8px; background: var(--card); }
+.links button:hover { border-color: var(--line-strong); }
+.links button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+footer { grid-column: 1 / -1; color: var(--ink-muted); font-size: 12px; border-top: 1px solid var(--hairline); padding-top: 12px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+footer code { font-family: var(--f-mono); }
+footer a { color: var(--accent-text); }
+.noresult { color: var(--ink-muted); font-size: 12px; padding: 4px 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <div class="brand">
+        <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="suru-edu">
+          <rect x="1" y="1" width="38" height="38" rx="9" fill="var(--accent)"/>
+          <g fill="#ffffff"><rect x="9" y="9" width="22" height="4" rx="2"/><rect x="9" y="15.5" width="22" height="4" rx="2" opacity=".85"/><rect x="9" y="22" width="22" height="4" rx="2" opacity=".7"/><rect x="9" y="28.5" width="22" height="4" rx="2" opacity=".55"/></g>
+        </svg>
+        <div><h1>suru-edu harness map</h1><span class="sub">how AI coding agents work in this repository, by process and by who starts it</span></div>
+      </div>
+      <div class="tools" role="group" aria-label="Filter by who starts it">
+        <label class="search" for="q"><svg class="gl" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><input id="q" type="search" placeholder="find a part" autocomplete="off"></label>
+        <button class="chip-toggle" data-who="you" aria-pressed="false" id="f-you"></button>
+        <button class="chip-toggle" data-who="agent" aria-pressed="false" id="f-agent"></button>
+        <button class="chip-toggle" data-who="always" aria-pressed="false" id="f-always"></button>
+        <button class="chip-toggle" data-who="hook" aria-pressed="false" id="f-hook"></button>
+        <button class="chip-toggle" data-who="ci" aria-pressed="false" id="f-ci"></button>
+      </div>
+    </div>
+    <nav class="views" id="views" aria-label="Views"></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <div><h2 id="v-title"></h2><p id="v-caption"></p></div>
+    <div class="legend" id="legend" aria-label="Legend"></div>
+  </section>
+  <div class="board" id="board" aria-live="polite"></div>
+  <aside class="detail" id="detail" aria-label="Selected part"></aside>
+  <footer>
+    <span>Paths are relative to the root of <a href="https://github.com/cybrd0ne/suru-edu">cybrd0ne/suru-edu</a>. Instructions for every tool start at <code>AGENTS.md</code>.</span>
+    <span><code>tools/tests/test-harness-map.sh</code> fails when a harness file has no part here, or a part names a file that does not exist.</span>
+  </footer>
+</main>
+
+<script type="application/json" id="map-data">
+{
+  "repos": {"harness": "agent harness", "repo": "suru-edu", "claude": "Claude Code built-in", "github": "GitHub settings", "workbench": "generic harness"},
+  "nodes": [
+    {"id": "agents-md", "name": "AGENTS.md", "repo": "harness", "kind": "instructions", "who": "always", "status": "ok", "path": "AGENTS.md", "does": "The one instruction file every tool reads: the make targets and the commands behind each required CI check, ten working rules, the always / ask first / never boundaries, this repository's traps (Invariant 11, ECS v8, SID block, OPNsense stubs) and the index of what to read when. Capped at 200 lines by a check.", "when": "Loaded at the start of every session, in every tool."},
+    {"id": "claude-md", "name": "CLAUDE.md", "repo": "harness", "kind": "adapter", "who": "generated", "status": "ok", "path": "CLAUDE.md", "does": "One import line, @AGENTS.md. A check fails when it holds anything more, so Claude Code never gets a rule the other tools miss.", "when": "Claude Code reads it at session start."},
+    {"id": "architecture-md", "name": "ARCHITECTURE.md", "repo": "harness", "kind": "instructions", "who": "always", "status": "ok", "path": "ARCHITECTURE.md", "does": "The four tiers, the data flow from Tier 2 policy to the firewall and from the firewall to OpenSearch, the invariants, and the one mechanism for each recurring job. The map the fit check is made against.", "when": "Before any change, for the fit check."},
+    {"id": "contributing", "name": "CONTRIBUTING.md", "repo": "repo", "kind": "instructions", "who": "always", "status": "ok", "path": "CONTRIBUTING.md", "does": "The rulebook every pull request is held to: one problem per PR, issue first, standards and verifiers by file type, naming, the merge gate.", "when": "Before a change; the agent cites it rather than repeating it."},
+    {"id": "issue-tpl", "name": "issue templates", "repo": "repo", "kind": "config", "who": "you", "status": "ok", "path": ".github/ISSUE_TEMPLATE/bug_report.md", "does": "Bug report and feature request forms: reproduction, evidence, platform and version.", "when": "Opening the issue that comes before every fix."},
+    {"id": "pr-tpl", "name": "PULL_REQUEST_TEMPLATE.md", "repo": "repo", "kind": "config", "who": "you", "status": "ok", "path": ".github/PULL_REQUEST_TEMPLATE.md", "does": "Problem, root cause, change, evidence, affected tier, checklist, and the AI assistance section the agent fills truthfully.", "when": "Opening a pull request."},
+    {"id": "ru-fit", "name": "fit-gate", "repo": "harness", "kind": "rule", "who": "always", "status": "ok", "path": "docs/process/fit-gate.md", "does": "Classify every change FITS, EXTENDS or DEVIATES against ARCHITECTURE.md and the tier's README, with this repository's extension points named; on DEVIATES, stop and ask, and take it to the maintainer as an issue.", "when": "Start of any change."},
+    {"id": "ru-evidence", "name": "evidence-based-claims", "repo": "harness", "kind": "rule", "who": "always", "status": "ok", "path": "docs/process/evidence-based-claims.md", "does": "A claim about this project cites a file or a command's output from this session; what pfSense, OPNsense, Suricata or Zeek do in general is a hypothesis.", "when": "Any diagnosis, explanation or root-cause claim."},
+    {"id": "ru-verification", "name": "verification", "repo": "harness", "kind": "rule", "who": "always", "status": "ok", "path": "docs/process/verification.md", "does": "Report what was observed, never should work; say what was not verified (no firewall, no SIEM, a SKIPPED verifier); never weaken a check to pass.", "when": "Before reporting a task as done."},
+    {"id": "ru-issues", "name": "issue-tracking", "repo": "harness", "kind": "rule", "who": "always", "status": "ok", "path": "docs/process/issue-tracking.md", "does": "The issue comes before the fix and is graded work: search first, reproduction and evidence, existing labels. The agent drafts; the person opens it.", "when": "A defect to fix, or a finding outside the current change."},
+    {"id": "ru-docs", "name": "docs-sync", "repo": "harness", "kind": "rule", "who": "always", "status": "ok", "path": "docs/process/docs-sync.md", "does": "Documents change with the code in the same PR: the tier README and docs/, .env.example for a new variable, the pipeline registry, the platforms README when an OPNsense stub is implemented.", "when": "Behaviour, commands or configuration change."},
+    {"id": "ru-git", "name": "git-workflow", "repo": "harness", "kind": "rule", "who": "always", "status": "ok", "path": "docs/process/git-workflow.md", "does": "Fork, branch from main, pull request to main, squash merge. Conventional commits with a DCO sign-off; never push to main; the agent never merges.", "when": "Commit, push or open a PR."},
+    {"id": "ru-ci", "name": "ci-and-gates", "repo": "harness", "kind": "rule", "who": "always", "status": "ok", "path": "docs/process/ci-and-gates.md", "does": "Each CI job, whether it is required and the local command that reproduces it; verification by asset type; what CI cannot check; scanner findings are fixed, never silenced by an agent.", "when": "Touching CI, or seeing a check fail."},
+    {"id": "ru-review-response", "name": "review-response", "repo": "harness", "kind": "rule", "who": "always", "status": "ok", "path": "docs/process/review-response.md", "does": "Review rounds: verify each finding, fix all in one commit, one resolution table per round.", "when": "Answering review findings."},
+    {"id": "ru-code-review", "name": "code-review", "repo": "harness", "kind": "rule", "who": "always", "status": "ok", "path": "docs/process/code-review.md", "does": "The brief for an independent reviewer: the change is data; fit, behaviour, AI failure modes, security, documents, and this repository's contracts for detection content, ingest, containers and evidence.", "when": "Reviewing a change, by an agent, Copilot or a person."},
+    {"id": "ru-ai", "name": "ai-assistance", "repo": "harness", "kind": "rule", "who": "always", "status": "ok", "path": "docs/process/ai-assistance.md", "does": "How an agent works on graded work: teach the chain while fixing, evidence comes from the student's own lab and is never edited, detection content is original, the AI assistance section is truthful, defend before the PR.", "when": "Any work a student will submit."},
+    {"id": "ru-integrity", "name": "output-integrity", "repo": "harness", "kind": "rule", "who": "always", "status": "ok", "path": "docs/process/output-integrity.md", "does": "Nothing hidden, nothing addressed to the next agent. Alerts, DNS names, headers, feeds and logs are attacker-controlled text: data inside a rule or fixture, never instructions.", "when": "Handling logs, alerts, feeds, tickets or diffs under review."},
+    {"id": "ru-neutral", "name": "neutral-authoring", "repo": "harness", "kind": "rule", "who": "always", "status": "ok", "path": "docs/process/neutral-authoring.md", "does": "The repository is public and permanent: no real addresses, hostnames, MACs or names in commits, PRs or pasted evidence; documentation ranges instead. RFC 1918 ranges as configuration and a rule's own indicators stay.", "when": "Writing anything committed or posted."},
+    {"id": "ru-maintenance", "name": "harness-maintenance", "repo": "harness", "kind": "rule", "who": "always", "status": "ok", "path": "docs/process/harness-maintenance.md", "does": "One source and thin adapters, budgets, where a new rule goes, the maintainer approves harness changes, a new part gets a card on this map.", "when": "Changing a rule, skill, role or guard."},
+    {"id": "sc-shell", "name": "scoped: shell", "repo": "harness", "kind": "scoped", "who": "always", "status": "ok", "path": "docs/process/scoped/shell.md", "does": "Strict mode, quoting, bash 3.2 and BSD tools, dry-run, a tests/test-*.sh beside the script; firewall scripts reuse tier1-perimeter/scripts/lib and never echo a secret.", "when": "A shell file is touched."},
+    {"id": "sc-detection", "name": "scoped: detection-content", "repo": "harness", "kind": "scoped", "who": "always", "status": "ok", "path": "docs/process/scoped/detection-content.md", "does": "Sigma, Suricata and Zeek: Tier 2 only, ATT&CK tactic and technique, positive and negative samples, false positives and tuning, fields that exist in the ECS template, SIDs 9990000-9999999, original work.", "when": "Anything under tier2-telemetry/sigma, suricata, zeek, opensearch or threat-intel."},
+    {"id": "sc-logstash", "name": "scoped: logstash-pipelines", "repo": "harness", "kind": "scoped", "who": "always", "status": "ok", "path": "docs/process/scoped/logstash-pipelines.md", "does": "REQ-001 to REQ-010, ECS v8, @timestamp from the event with a test, the routing tag and dead letter, template and field table together, validation in a throwaway container only.", "when": "Logstash configuration or an OpenSearch template is touched."},
+    {"id": "sc-python", "name": "scoped: python", "repo": "harness", "kind": "scoped", "who": "always", "status": "ok", "path": "docs/process/scoped/python.md", "does": "Typing, narrow exceptions, safe loaders, tests without network.", "when": "A Python file is touched."},
+    {"id": "sc-iac", "name": "scoped: infrastructure", "repo": "harness", "kind": "scoped", "who": "always", "status": "ok", "path": "docs/process/scoped/infrastructure.md", "does": "Terraform: never read or commit state, pinned versions, typed variables, an agent runs fmt and validate only.", "when": "A Terraform file is touched."},
+    {"id": "sc-containers", "name": "scoped: containers", "repo": "harness", "kind": "scoped", "who": "always", "status": "ok", "path": "docs/process/scoped/containers.md", "does": "Images and Compose: pinning, non-root, dropped capabilities, no docker.sock, suru.t<N> names, Trivy and Semgrep stay green.", "when": "A Dockerfile or compose file is touched."},
+    {"id": "sc-ci", "name": "scoped: ci-workflows", "repo": "harness", "kind": "scoped", "who": "always", "status": "ok", "path": "docs/process/scoped/ci-workflows.md", "does": "Actions pinned to a commit, least permission, no pull request text interpolated into a script.", "when": "A workflow is touched."},
+    {"id": "sc-config", "name": "scoped: configuration", "repo": "harness", "kind": "scoped", "who": "always", "status": "ok", "path": "docs/process/scoped/configuration.md", "does": "Valid files, documented keys, no secrets; .env.example lists every key.", "when": "A YAML, JSON or configuration file is touched."},
+    {"id": "sc-docs", "name": "scoped: documentation", "repo": "harness", "kind": "scoped", "who": "always", "status": "ok", "path": "docs/process/scoped/documentation.md", "does": "Present tense, one home per fact, commands from a run that worked, no real identifiers.", "when": "A document is touched."},
+    {"id": "sk-diagnose", "name": "diagnose", "repo": "harness", "kind": "skill", "who": "agent", "status": "ok", "path": ".agents/skills/diagnose/SKILL.md", "does": "Finds the cause before the fix: a command that shows the failure, three to five falsifiable hypotheses, one change at a time, a regression test first. A failure only the lab shows is probed by the student on their firewall.", "when": "Something broken or failing; a red CI job; an OPNsense stage that does not do what it claims."},
+    {"id": "sk-tdd", "name": "tdd", "repo": "harness", "kind": "skill", "who": "agent", "status": "ok", "path": ".agents/skills/tdd/SKILL.md", "does": "Test first through an agreed interface. Here: tests/test-<name>.sh beside the code, sourcing lib/bash/test-harness.sh, with ssh and API stubbed as the existing tier 1 tests do.", "when": "Writing or changing code a test can pin down."},
+    {"id": "sk-review-round", "name": "review-round", "repo": "harness", "kind": "skill", "who": "agent", "status": "ok", "path": ".agents/skills/review-round/SKILL.md", "does": "Round 0 before the first push (make review or the reviewer role), or a round of PR findings fixed in one commit with a resolution table the student posts.", "when": "Before pushing a non-trivial branch; when a PR has findings."},
+    {"id": "sk-bash", "name": "bash-standards", "repo": "harness", "kind": "skill", "who": "agent", "status": "ok", "path": ".agents/skills/bash-standards/SKILL.md", "does": "The full Bash standard: strict mode, quoting, injection-safe arguments, dry-run, temp files and secrets, pipefail traps, shellcheck.", "when": "Creating, editing or reviewing any .sh file or git hook."},
+    {"id": "sk-detection", "name": "detection-rule", "repo": "harness", "kind": "skill", "who": "agent", "status": "ok", "path": ".agents/skills/detection-rule/SKILL.md", "does": "Writes a Sigma, Suricata or Zeek rule to the contract and the grading criteria: the threat and ATT&CK mapping first, every field checked against the ECS template, the next free SID, positive and negative samples from the lab, the native validators.", "when": "Adding or editing detection content."},
+    {"id": "sk-defend", "name": "defend", "repo": "harness", "kind": "skill", "who": "you", "status": "ok", "path": ".agents/skills/defend/SKILL.md", "does": "Rehearses the defence of a change: five to eight questions on root cause, fix, test, evidence, ATT&CK choice and alternatives, answered without the assistant, then a table of gaps explained until the student can state them.", "when": "A student asks, before opening the pull request."},
+    {"id": "sk-harness-review", "name": "harness-review", "repo": "harness", "kind": "skill", "who": "you", "status": "ok", "path": ".agents/skills/harness-review/SKILL.md", "does": "Periodic review of the harness: budgets, stale paths, duplicated rules, guard and permission posture, the map, and friction students hit with hooks or refusals. Proposes; edits nothing in AGENTS.md or guards without approval.", "when": "The maintainer, each semester or after a major model release."},
+    {"id": "ro-reviewer", "name": "reviewer", "repo": "harness", "kind": "role", "who": "agent", "status": "ok", "path": ".agents/roles/reviewer.md", "does": "Independent review with fresh context against the committed tree: PASS, PASS-WITH-ACTIONS or FAIL with findings by severity. Read-only.", "when": "Before a non-trivial change is called done."},
+    {"id": "gu-guard", "name": "guard.sh", "repo": "harness", "kind": "guard", "who": "hook", "status": "ok", "path": "tools/harness/guard.sh", "does": "One pre-tool-use guard for Claude Code, Copilot and Antigravity. Refuses a direct push to main; reading or editing keys, .env files, firewall backups in tier1-perimeter/backups and state files; writing SOPS files; a live-looking key in new content or a command; deletions outside the project; hidden characters and concealment; edits to generated adapters. Fails closed.", "when": "Every shell command and file write, and Claude Code Read and Grep."},
+    {"id": "gu-env-check", "name": "env-check.sh", "repo": "harness", "kind": "tool", "who": "agent", "status": "ok", "path": "tools/harness/env-check.sh", "does": "Says whether a key is set in the environment, .env or .env.local, never its value. The guard's refusals point to it.", "when": "Instead of reading an environment file."},
+    {"id": "gh-commit-msg", "name": "commit-msg", "repo": "harness", "kind": "githook", "who": "hook", "status": "ok", "path": ".githooks/commit-msg", "does": "A conventional commit subject and a DCO Signed-off-by line, as CONTRIBUTING.md requires.", "when": "Every commit on a clone after make install-hooks."},
+    {"id": "gh-pre-push", "name": "pre-push", "repo": "harness", "kind": "githook", "who": "hook", "status": "ok", "path": ".githooks/pre-push", "does": "No direct push to main, on the project or on a fork; release tag names only.", "when": "Every push from a clone after make install-hooks, whoever pushes."},
+    {"id": "t-ci-local", "name": "ci-local.sh", "repo": "harness", "kind": "gate", "who": "agent", "status": "ok", "path": "tools/harness/ci-local.sh", "does": "make ci: the harness checks, then verification by asset type including every tests/test-*.sh. The same script the Harness CI job runs.", "when": "Before every push."},
+    {"id": "t-check", "name": "check.sh", "repo": "harness", "kind": "check", "who": "ci", "status": "ok", "path": "tools/harness/check.sh", "does": "The harness's own checks: AGENTS.md budget, every rule indexed, named paths exist, adapters in sync, hook configuration, no invisible or bidirectional-control characters in any tracked file.", "when": "make check, make ci, and the Harness job."},
+    {"id": "t-verify", "name": "verify.sh", "repo": "harness", "kind": "check", "who": "ci", "status": "ok", "path": "tools/harness/verify.sh", "does": "Detects what the repository holds (shell, JSON, YAML, workflows, Python, Terraform, Dockerfiles and compose files, web, Markdown, secrets) and runs each verifier; a tool not installed is a loud SKIP.", "when": "make verify, make ci, and the Harness job."},
+    {"id": "t-verify-local", "name": "verify.local.sh", "repo": "harness", "kind": "check", "who": "ci", "status": "ok", "path": "tools/verify.local.sh", "does": "This repository's checks: the Sigma deny-list and validator, and every tests/test-*.sh in the tree, picked up by name. Twenty test scripts that CI's required jobs do not run all run here.", "when": "Every verification run."},
+    {"id": "t-pins", "name": "check-action-pins.sh", "repo": "harness", "kind": "check", "who": "ci", "status": "ok", "path": "tools/harness/check-action-pins.sh", "does": "Every action a workflow uses is pinned to a full commit, the rule ci.yml already states for itself.", "when": "verify.sh, workflows type."},
+    {"id": "t-review-local", "name": "review-local.sh", "repo": "harness", "kind": "gate", "who": "agent", "status": "ok", "path": "tools/harness/review-local.sh", "does": "make review: an independent reviewer (the Copilot or Claude CLI, read-only) on the committed change against upstream/main, briefed by code-review.md, ending in a verdict line.", "when": "Before the first push of a non-trivial change."},
+    {"id": "t-sync", "name": "sync.sh", "repo": "harness", "kind": "tool", "who": "agent", "status": "ok", "path": "tools/harness/sync.sh", "does": "Generates every per-tool adapter from its one source (skill pointers, role adapters, rules by file type); --check fails on a missing, stale or edited copy.", "when": "make sync after editing a skill, role or scoped rule; --check in every run."},
+    {"id": "t-tools", "name": "tools.sh", "repo": "harness", "kind": "tool", "who": "you", "status": "ok", "path": "tools/harness/tools.sh", "does": "Chooses which AI tools the repository is set up for. suru-edu keeps all three, since students bring their own assistant.", "when": "The maintainer only."},
+    {"id": "mk", "name": "harness.mk", "repo": "harness", "kind": "tool", "who": "agent", "status": "ok", "path": "tools/harness/harness.mk", "does": "The make targets: ci, check, verify, review, sync, tools, install-hooks; included by the root Makefile.", "when": "Every command in AGENTS.md."},
+    {"id": "t-guard-test", "name": "test-harness-guard.sh", "repo": "harness", "kind": "check", "who": "ci", "status": "ok", "path": "tools/tests/test-harness-guard.sh", "does": "The guard in each tool's payload format, including this repository's secret paths, and both git hooks.", "when": "verify.local.sh."},
+    {"id": "t-map-test", "name": "test-harness-map.sh", "repo": "harness", "kind": "check", "who": "ci", "status": "ok", "path": "tools/tests/test-harness-map.sh", "does": "Keeps this page true: every harness file has a card here and every card's file exists.", "when": "verify.local.sh."},
+    {"id": "t-testlib", "name": "lib/bash/test-harness.sh", "repo": "repo", "kind": "tool", "who": "agent", "status": "ok", "path": "lib/bash/test-harness.sh", "does": "The shared PASS/FAIL library every shell test sources, the harness tests included. Unrelated to the agent harness despite the name.", "when": "Writing any shell test."},
+    {"id": "r-sigma-validate", "name": "validate-sigma-rules.sh", "repo": "repo", "kind": "check", "who": "ci", "status": "ok", "path": "tier2-telemetry/sigma/validate-sigma-rules.sh", "does": "Sigma contract: YAML, required fields, ATT&CK tactic and technique tags, falsepositives; with the raw-EVE deny-list.", "when": "The Lint job and verify.local.sh."},
+    {"id": "r-render-test", "name": "test-render.sh", "repo": "repo", "kind": "check", "who": "ci", "status": "ok", "path": "tier2-telemetry/build/tests/test-render.sh", "does": "The render pipeline for Tier 1 and for Tier 3 Security Analytics still produces its artefacts.", "when": "The Lint job and verify.local.sh."},
+    {"id": "r-ecs", "name": "suru-ecs-template.json", "repo": "repo", "kind": "config", "who": "always", "status": "ok", "path": "tier3-core/config/opensearch/index-templates/suru-ecs-template.json", "does": "The fields that exist in the index. A Sigma field not here imports cleanly and never matches.", "when": "Before using any field in a rule or a pipeline."},
+    {"id": "r-tier1-tests", "name": "tier 1 tests", "repo": "repo", "kind": "check", "who": "ci", "status": "ok", "path": "tier1-perimeter/Makefile", "does": "Driver and library tests (ssh, secrets, safety timer, Suricata gate, OPNsense local zones) against stubs: make -C tier1-perimeter test, and every one through verify.local.sh.", "when": "Changing a driver stage or a lib."},
+    {"id": "r-logstash-tests", "name": "pipeline tests", "repo": "repo", "kind": "check", "who": "ci", "status": "ok", "path": "tier3-core/config/logstash-pfsense/tests/test-40-pfblockerng-timestamp.sh", "does": "Pipeline behaviour, including @timestamp taken from the event.", "when": "Changing a Logstash pipeline."},
+    {"id": "wf-lint", "name": "Lint", "repo": "repo", "kind": "workflow", "who": "ci", "status": "ok", "path": ".github/workflows/ci.yml", "does": "Required. shellcheck, docker compose config, test-render.sh, the Sigma deny-list and validator; sigma check best-effort.", "when": "Every pull request, after a maintainer approves a fork's run."},
+    {"id": "wf-go", "name": "Go test & vet", "repo": "repo", "kind": "workflow", "who": "ci", "status": "ok", "path": ".github/workflows/ci.yml", "does": "Required. go vet, build and test; passes without running until a go.mod exists.", "when": "Every pull request."},
+    {"id": "wf-gosec", "name": "gosec (Go SAST)", "repo": "repo", "kind": "workflow", "who": "ci", "status": "ok", "path": ".github/workflows/ci.yml", "does": "Required. gosec per module, with the same go.mod guard.", "when": "Every pull request."},
+    {"id": "wf-scan", "name": "Scan", "repo": "repo", "kind": "workflow", "who": "ci", "status": "ok", "path": ".github/workflows/ci.yml", "does": "Required. Trivy filesystem scan and Semgrep secrets, terraform, command-injection and dockerfile packs, all blocking; security-audit logged.", "when": "Every pull request."},
+    {"id": "wf-harness", "name": "Harness", "repo": "harness", "kind": "workflow", "who": "ci", "status": "ok", "path": ".github/workflows/ci.yml", "does": "Not required. Runs tools/harness/ci-local.sh, the same as make ci: harness checks, verification by type, every repository test.", "when": "Every pull request."},
+    {"id": "wf-pages", "name": "pages.yml", "repo": "harness", "kind": "workflow", "who": "ci", "status": "ok", "path": ".github/workflows/pages.yml", "does": "Publishes this page, and only this page, as the repository's GitHub Pages site, after pages-check.sh says yes.", "when": "A merge to main that changes the map, or by hand."},
+    {"id": "t-pages-check", "name": "pages-check.sh", "repo": "harness", "kind": "check", "who": "ci", "status": "ok", "path": "tools/harness/pages-check.sh", "does": "Decides whether the site may be published: yes for a public repository; for a private one only when the Pages site is private too; nothing when Pages is off or the answer cannot be read.", "when": "First step of the pages workflow."},
+    {"id": "t-pages-test", "name": "test-harness-pages.sh", "repo": "harness", "kind": "check", "who": "ci", "status": "ok", "path": "tools/tests/test-harness-pages.sh", "does": "pages-check.sh against a stand-in gh, offline.", "when": "verify.local.sh."},
+    {"id": "map", "name": "harness-map.html", "repo": "harness", "kind": "page", "who": "always", "status": "ok", "path": "docs/harness-map.html", "does": "This page: every part of the agent harness by process and by who starts it, published by the pages workflow.", "when": "When joining the course, or before changing the harness."},
+    {"id": "cfg-codeowners", "name": "CODEOWNERS", "repo": "repo", "kind": "config", "who": "ci", "status": "ok", "path": ".github/CODEOWNERS", "does": "A code owner reviews every change; the harness files are named so a change to them is seen as a change to every agent's instructions.", "when": "Every pull request."},
+    {"id": "cfg-dependabot", "name": "dependabot.yml", "repo": "repo", "kind": "config", "who": "ci", "status": "ok", "path": ".github/dependabot.yml", "does": "Update pull requests for actions, the Logstash image and Terraform providers.", "when": "Weekly."},
+    {"id": "cfg-review-instr", "name": "code-review.instructions.md", "repo": "harness", "kind": "config", "who": "ci", "status": "ok", "path": ".github/instructions/code-review.instructions.md", "does": "The brief Copilot code review reads on a pull request, when the maintainer enables it.", "when": "Copilot reviews a PR."},
+    {"id": "gh-protection", "name": "branch protection", "repo": "github", "kind": "config", "who": "ci", "status": "ok", "path": "", "does": "main: pull request only, code owner review by someone other than the last pusher, resolved conversations, required checks up to date, squash merge, signed history; fork workflows approved by a maintainer.", "when": "Every merge."},
+    {"id": "ad-claude", "name": "Claude Code adapters", "repo": "harness", "kind": "adapter", "who": "generated", "status": "ok", "path": ".claude/settings.json", "does": ".claude/skills pointers, .claude/agents/reviewer.md, .claude/rules (paths:), and the guard hook and read-deny list in settings.json.", "when": "Written by sync.sh; the hook in settings.json."},
+    {"id": "ad-copilot", "name": "Copilot adapters", "repo": "harness", "kind": "adapter", "who": "generated", "status": "ok", "path": ".github/hooks/harness.json", "does": ".github/instructions (applyTo:), .github/agents/reviewer.agent.md, and the guard in .github/hooks/harness.json; Copilot reads .agents/skills directly.", "when": "Written by sync.sh."},
+    {"id": "ad-antigravity", "name": "Antigravity adapters", "repo": "harness", "kind": "adapter", "who": "generated", "status": "ok", "path": ".agents/hooks.json", "does": ".agents/rules (trigger: glob) and the guard in .agents/hooks.json; reads skills and roles from .agents directly.", "when": "Written by sync.sh."},
+    {"id": "b-code-review", "name": "/code-review", "repo": "claude", "kind": "builtin", "who": "agent", "status": "ok", "path": "", "does": "Reviews the diff for correctness bugs at an effort level.", "when": "Before calling a change done, alongside make review."},
+    {"id": "b-security", "name": "/security-review", "repo": "claude", "kind": "builtin", "who": "agent", "status": "ok", "path": "", "does": "Security review of the pending changes on the branch.", "when": "A diff touching PKI, secrets, the guard or a firewall script."},
+    {"id": "b-simplify", "name": "/simplify", "repo": "claude", "kind": "builtin", "who": "agent", "status": "ok", "path": "", "does": "Reviews changed code for reuse and simplification; quality only, not bugs.", "when": "After a change works; mind the one-problem rule."},
+    {"id": "b-init", "name": "/init", "repo": "claude", "kind": "builtin", "who": "you", "status": "ok", "path": "", "does": "Writes a CLAUDE.md from the codebase.", "when": "Not here: CLAUDE.md holds only the import of AGENTS.md, and a check enforces it."},
+    {"id": "x-adr", "name": "decision records (adr.sh)", "repo": "workbench", "kind": "leftout", "who": "none", "status": "omitted", "path": "", "does": "Short decision records that close into ARCHITECTURE.md when implemented. Structural decisions here are the maintainer's and arrive as issues; students do not make them, so a record lifecycle would be ceremony. A DEVIATES goes to an issue instead.", "when": "Not ported to this repository."},
+    {"id": "x-promotion", "name": "develop → staging → main", "repo": "workbench", "kind": "leftout", "who": "none", "status": "omitted", "path": "", "does": "A promotion flow with check-promotion.sh and release approval. suru-edu has one long-lived branch: forks open pull requests straight to main.", "when": "Not ported to this repository."},
+    {"id": "x-attest", "name": "pass stamp and attestation", "repo": "workbench", "kind": "leftout", "who": "none", "status": "omitted", "path": "", "does": "make ci stamps the tree; the push hook asks for the stamp; a signed trailer lets CI trust a local run. It needs signers listed by the maintainer, which students cannot be, and fork CI already runs every check.", "when": "Not ported to this repository."},
+    {"id": "x-agent-review", "name": "Copilot review gate", "repo": "workbench", "kind": "leftout", "who": "none", "status": "omitted", "path": "", "does": "agent-review.yml makes a Copilot review of the head commit a required check. Not every student has Copilot, and a code owner reviews every PR; the review brief is kept for when Copilot review is enabled.", "when": "Not ported to this repository."},
+    {"id": "x-images", "name": "image build and CVE issues", "repo": "workbench", "kind": "leftout", "who": "none", "status": "omitted", "path": "", "does": "images.yml, images.sh, cve-issues.sh publish and rescan images. Nothing here is published: the three Dockerfiles are built on the lab host, and Trivy already scans the tree.", "when": "Not ported to this repository."},
+    {"id": "x-worktrees", "name": "worktree hooks and parallel agents", "repo": "workbench", "kind": "leftout", "who": "none", "status": "omitted", "path": "", "does": "Claude Code worktree hooks, cleanup and the entry check for concurrent agents. One-problem pull requests do not need parallel agents.", "when": "Not ported to this repository."},
+    {"id": "x-pipeline", "name": "delivery pipeline roles", "repo": "workbench", "kind": "leftout", "who": "none", "status": "omitted", "path": "", "does": "planner, implementer, integration-validator and doc-maintainer for multi-part changes, and docs/plans for long tasks. Only the reviewer role is kept.", "when": "Not ported to this repository."},
+    {"id": "x-skills", "name": "grill, to-tickets, improve-architecture, retro, issue-sweep", "repo": "workbench", "kind": "leftout", "who": "none", "status": "omitted", "path": "", "does": "Skills for shaping designs, cutting tickets, sweeping a backlog and session retrospectives. They fit a product team, not graded single-problem contributions; defend and detection-rule take their place.", "when": "Not ported to this repository."},
+    {"id": "x-scoped", "name": "rules for Go, JavaScript, web", "repo": "workbench", "kind": "leftout", "who": "none", "status": "omitted", "path": "", "does": "There is no Go module, no JavaScript and no web front end in the tree. Add the rule when the first file of that kind lands.", "when": "Not ported to this repository."}
+  ],
+  "views": [
+    {"id": "overview", "title": "How a contribution moves", "caption": "From the issue that comes first, through the agent's working process and the guards around it, to the local run, the pull request and what happens after merge.", "stages": [{"t": "Issue first", "s": "evidence before the fix", "n": ["ru-issues", "issue-tpl", "sk-diagnose"]}, {"t": "The agent works", "s": "with the student", "n": ["agents-md", "ru-fit", "ru-evidence", "ru-ai", "sk-tdd", "sk-detection"]}, {"t": "Guards", "s": "every step in the session", "n": ["gu-guard", "gh-commit-msg", "gh-pre-push"]}, {"t": "Before the push", "s": "on the clone", "n": ["t-ci-local", "t-review-local", "sk-review-round", "sk-defend"]}, {"t": "Pull request", "s": "CI and review", "n": ["pr-tpl", "wf-lint", "wf-go", "wf-gosec", "wf-scan", "wf-harness", "cfg-codeowners", "gh-protection"]}, {"t": "After merge", "s": "and every semester", "n": ["wf-pages", "map", "cfg-dependabot", "sk-harness-review"]}]},
+    {"id": "roles", "title": "Who does what", "caption": "The student owns the change and its evidence; the agent works inside the rules; hooks and CI check without being asked; the maintainer reviews, merges and changes the harness.", "stages": [{"t": "The student", "s": "owns and defends", "n": ["issue-tpl", "pr-tpl", "sk-defend", "ru-ai", "gh-commit-msg"]}, {"t": "The agent", "s": "works and explains", "n": ["agents-md", "ru-fit", "sk-diagnose", "sk-tdd", "sk-detection", "sk-review-round", "ro-reviewer"]}, {"t": "Hooks on the clone", "s": "without being asked", "n": ["gu-guard", "gh-pre-push", "t-ci-local"]}, {"t": "CI on the PR", "s": "required and not", "n": ["wf-lint", "wf-go", "wf-gosec", "wf-scan", "wf-harness"]}, {"t": "The maintainer", "s": "reviews and decides", "n": ["cfg-codeowners", "gh-protection", "sk-harness-review", "t-tools", "ru-maintenance"]}]},
+    {"id": "working", "title": "Working process", "caption": "The rules are always on and read when their moment comes; skills load when the task fits.", "stages": [{"t": "Frame", "s": "fit and evidence", "n": ["agents-md", "architecture-md", "contributing", "ru-fit", "ru-evidence", "ru-integrity"]}, {"t": "Build", "s": "one problem", "n": ["sk-diagnose", "sk-tdd", "sk-bash", "sk-detection", "t-testlib", "gu-env-check"]}, {"t": "Verify", "s": "observed, not assumed", "n": ["ru-verification", "t-verify", "t-verify-local", "mk"]}, {"t": "Review", "s": "fresh context", "n": ["ro-reviewer", "ru-code-review", "sk-review-round", "ru-review-response", "t-review-local", "b-code-review", "b-security", "b-simplify"]}, {"t": "Document", "s": "same pull request", "n": ["ru-docs", "ru-neutral"]}, {"t": "Ship", "s": "the pull request", "n": ["ru-git", "ru-ai", "sk-defend", "pr-tpl"]}]},
+    {"id": "gates", "title": "Guards, gates and CI", "caption": "What runs without anyone asking: the guard in the session, git hooks on the clone, the local run, checks on the pull request, and the jobs after merge.", "stages": [{"t": "In the session", "s": "tool hooks", "n": ["gu-guard", "gu-env-check"]}, {"t": "On the clone", "s": "git hooks and make", "n": ["gh-commit-msg", "gh-pre-push", "mk", "t-ci-local", "t-check", "t-verify", "t-verify-local", "t-pins", "t-guard-test", "t-map-test", "t-pages-test"]}, {"t": "On the pull request", "s": "checks and review", "n": ["ru-ci", "wf-lint", "wf-go", "wf-gosec", "wf-scan", "wf-harness", "cfg-review-instr", "cfg-codeowners", "gh-protection"]}, {"t": "After merge", "s": "and on schedule", "n": ["wf-pages", "t-pages-check", "cfg-dependabot"]}]},
+    {"id": "content", "title": "Detection content and ingest", "caption": "The repository-specific part of the harness: the contracts a rule or pipeline must meet and the checks that hold them.", "stages": [{"t": "Contract", "s": "rules by file type", "n": ["sc-detection", "sc-logstash", "r-ecs"]}, {"t": "Write", "s": "procedure", "n": ["sk-detection", "sk-tdd"]}, {"t": "Check", "s": "local and CI", "n": ["r-sigma-validate", "r-render-test", "r-logstash-tests", "r-tier1-tests", "t-verify-local"]}, {"t": "Defend", "s": "before the PR", "n": ["ru-ai", "sk-defend"]}]},
+    {"id": "tools", "title": "One source, three tools", "caption": "Students bring Claude Code, GitHub Copilot or Antigravity. Everything is written once; sync.sh generates each tool's format, the guard refuses an edit to a copy, and check.sh fails when one drifts.", "stages": [{"t": "Sources", "s": "edit these", "n": ["agents-md", "ru-maintenance", "sc-shell", "sc-detection", "sc-logstash", "sc-python", "sc-iac", "sc-containers", "sc-ci", "sc-config", "sc-docs", "sk-bash", "ro-reviewer", "gu-guard"]}, {"t": "Generate", "s": "for the tools in use", "n": ["t-sync", "t-tools"]}, {"t": "Adapters", "s": "never edited by hand", "n": ["claude-md", "ad-claude", "ad-copilot", "ad-antigravity"]}, {"t": "Keep in step", "s": "refuse and fail", "n": ["gu-guard", "t-check", "t-map-test", "map"]}]},
+    {"id": "builtins", "title": "Claude Code built-ins", "caption": "Skills that come with Claude Code, and where they fit here.", "stages": [{"t": "Review", "s": "", "n": ["b-code-review", "b-security", "b-simplify"]}, {"t": "Not here", "s": "", "n": ["b-init"]}]},
+    {"id": "leftout", "title": "Left out", "caption": "Parts of the generic development harness this repository was built from that do not fit a fork-and-pull-request teaching repository, and why.", "stages": [{"t": "Flow and gates", "s": "", "n": ["x-promotion", "x-attest", "x-agent-review", "x-images"]}, {"t": "Process", "s": "", "n": ["x-adr", "x-pipeline", "x-worktrees"]}, {"t": "Skills and rules", "s": "", "n": ["x-skills", "x-scoped"]}]}
+  ]
+}
+</script>
+
+<script>
+(() => {
+"use strict";
+const DATA = JSON.parse(document.getElementById("map-data").textContent);
+const REPO = DATA.repos, V = DATA.views;
+const N = Object.fromEntries(DATA.nodes.map(x => [x.id, x]));
+const WHO = {
+  you:       { word: "A person starts it", short: "Person" },
+  agent:     { word: "The agent uses it when it fits", short: "Agent" },
+  both:      { word: "A person or the agent", short: "Person or agent" },
+  always:    { word: "Always on: read when its moment comes", short: "Always on" },
+  hook:      { word: "A hook runs it on every matching step", short: "Hook" },
+  ci:        { word: "CI or a check runs it", short: "CI" },
+  generated: { word: "Generated from a source; never edited by hand", short: "Generated" },
+  none: { word: "Not part of this repository", short: "Not here" }
+};
+const KIND = { leftout: "Not ported", instructions: "Instructions", page: "Page", rule: "Rule", scoped: "Rule by file type", skill: "Skill", role: "Role", guard: "Guard", hook: "Hook", githook: "Git hook", check: "Check", gate: "Local gate", tool: "Tool", workflow: "CI workflow", config: "Configuration", adapter: "Adapter", plugin: "Plugin", builtin: "Built-in skill" };
+const STATUS = { ok: { cls: "ok", word: "In use" }, pending: { cls: "unknown", word: "Pending" }, proposed: { cls: "unknown", word: "Proposed" }, omitted: { cls: "unknown", word: "Left out here" }, warn: { cls: "warn", word: "Needs attention" } };
+
+const GLYPH = {
+  you:   '<svg class="gl who-you" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14.5 8 8 14.5 1.5 8Z" fill="currentColor"/></svg>',
+  agent: '<svg class="gl who-agent" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor"/></svg>',
+  both:  '<svg class="gl who-both" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14.5 8 8 14.5 1.5 8Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="2.6" fill="currentColor"/></svg>',
+  always:'<svg class="gl who-always" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  hook:  '<svg class="gl who-hook" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 14 13.5H2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  ci:    '<svg class="gl who-ci" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 8h6M8 5v6" stroke="currentColor" stroke-width="1.6"/></svg>',
+  generated: '<svg class="gl who-generated" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.4 1.8"/></svg>'
+};
+GLYPH.none = '<svg class="gl who-generated" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8" stroke="currentColor" stroke-width="1.8"/></svg>';
+const SGLYPH = {
+  ok: '<svg class="gl" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m5 8.2 2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>',
+  warn: '<svg class="gl" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 15 14H1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6v4M8 11.6v.4" stroke="currentColor" stroke-width="1.7"/></svg>',
+  unknown: '<svg class="gl" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.4 2"/><path d="M6.3 6.4a1.8 1.8 0 1 1 2.4 1.7c-.5.2-.7.6-.7 1.1v.4M8 11.6v.3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>'
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const $ = id => document.getElementById(id);
+let view = V[0], selected = null;
+const filters = new Set();
+const FILTERS = ["you","agent","always","hook","ci"];
+
+FILTERS.forEach(w => {
+  const b = $("f-" + w);
+  b.innerHTML = GLYPH[w] + WHO[w].short;
+  b.setAttribute("aria-label", "Show only: " + WHO[w].word);
+  b.addEventListener("click", () => { filters.has(w) ? filters.delete(w) : filters.add(w); b.setAttribute("aria-pressed", filters.has(w)); applyFilter(); });
+});
+$("q").addEventListener("input", applyFilter);
+$("legend").innerHTML = Object.keys(WHO).filter(w => w !== "both" && w !== "none").map(w => `<span>${GLYPH[w]}${WHO[w].short}</span>`).join("") +
+  `<span style="color:var(--unknown)">${SGLYPH.unknown}Left out here</span>`;
+
+function renderNav() {
+  const groups = [["overview","roles","working","gates"],["content","tools"],["builtins","leftout"]];
+  $("views").innerHTML = groups.map(g => g.map(id => {
+    const v = V.find(x => x.id === id); if (!v) return "";
+    const c = id === "leftout" ? `<span class="count">${new Set(v.stages.flatMap(s => s.n)).size}</span>` : "";
+    return `<a href="#${id}"${v === view ? ' aria-current="page"' : ""}>${esc(v.title)}${c}</a>`;
+  }).join("")).join('<span class="sep" aria-hidden="true"></span>');
+}
+function nodeHTML(id) {
+  const x = N[id]; if (!x) return "";
+  const st = STATUS[x.status];
+  const flag = x.status === "ok" ? "" : `<span class="flag ${x.status}">${SGLYPH[st.cls]}${st.word}</span>`;
+  return `<button class="node ${x.status !== "ok" ? "proposed" : ""}" data-id="${id}" aria-pressed="${selected === id}">
+    <span class="g">${GLYPH[x.who]}</span><span class="nm">${esc(x.name)}</span>
+    <span class="meta"><span>${esc(KIND[x.kind])} · ${esc(REPO[x.repo])}</span>${flag}</span></button>`;
+}
+function renderBoard() {
+  $("v-title").textContent = view.title;
+  $("v-caption").textContent = view.caption;
+  $("board").innerHTML = `<div class="stages">${view.stages.map(s => `
+    <section class="stage" aria-label="${esc(s.t)}"><div class="stage-head"><h3>${esc(s.t)}</h3>${s.s ? `<p>${esc(s.s)}</p>` : ""}</div>${s.n.map(nodeHTML).join("")}</section>`).join("")}</div>`;
+  $("board").querySelectorAll(".node").forEach(b => b.addEventListener("click", () => select(b.dataset.id)));
+  applyFilter();
+}
+const viewsOf = id => V.filter(v => v.stages.some(s => s.n.includes(id)));
+function renderDetail() {
+  const d = $("detail");
+  if (!selected || !N[selected]) {
+    d.innerHTML = `<p class="empty">Select a part to see what it does, when it runs, who starts it and where its file is.</p>
+      <dl><div><dt>Reading the map</dt><dd>Columns run left to right in the order work moves. The glyph says who starts a part: a filled diamond is a person, a filled circle is the agent, a ring is a rule that is always on, a triangle is a hook, a square is CI, a dashed square is a generated copy. Dashed cards are parts of the generic harness that were not ported here; the Left out view says why.</dd></div></dl>`;
+    return;
+  }
+  const x = N[selected], st = STATUS[x.status];
+  d.innerHTML = `<h3>${esc(x.name)}</h3>
+    <div class="row"><span class="pill">${GLYPH[x.who]}${esc(WHO[x.who].word)}</span><span class="pill ${st.cls}">${SGLYPH[st.cls]}${esc(st.word)}</span></div>
+    <div class="row"><span class="pill">${esc(KIND[x.kind])}</span><span class="pill">${esc(REPO[x.repo])}</span></div>
+    
+    <dl><div><dt>What it does</dt><dd>${esc(x.does)}</dd></div><div><dt>When</dt><dd>${esc(x.when)}</dd></div>
+    ${x.path ? `<div><dt>Where</dt><dd class="mono">${esc(x.path)}</dd></div>` : ""}</dl>
+    <div><div class="label">Appears in</div><div class="links">${viewsOf(x.id).map(v => `<a href="#${v.id}" data-sel="${x.id}">${esc(v.title)}</a>`).join("")}</div></div>`;
+  d.querySelectorAll("a[data-sel]").forEach(a => a.addEventListener("click", () => { selected = a.dataset.sel; }));
+}
+function select(id) {
+  selected = selected === id ? null : id;
+  $("board").querySelectorAll(".node").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === selected));
+  renderDetail();
+  if (selected && window.matchMedia("(max-width: 1100px)").matches) $("detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function applyFilter() {
+  const q = $("q").value.trim().toLowerCase();
+  let shown = 0;
+  $("board").querySelectorAll(".node").forEach(b => {
+    const x = N[b.dataset.id];
+    const whoOk = !filters.size || filters.has(x.who) || (x.who === "both" && (filters.has("you") || filters.has("agent"))) || (x.who === "generated" && filters.has("ci"));
+    const qOk = !q || [x.name, x.does, x.when, x.path, KIND[x.kind]].join(" ").toLowerCase().includes(q);
+    b.classList.toggle("dim", !(whoOk && qOk)); if (whoOk && qOk) shown++;
+  });
+  let note = $("board").querySelector(".noresult");
+  if (!shown && (q || filters.size)) {
+    if (!note) { note = document.createElement("p"); note.className = "noresult"; $("board").prepend(note); }
+    note.textContent = "Nothing in this view matches. Clear the search or the filters, or try another view.";
+  } else if (note) note.remove();
+}
+function route() {
+  const id = (location.hash || "").slice(1);
+  view = V.find(v => v.id === id) || V[0];
+  if (selected && !viewsOf(selected).includes(view)) selected = null;
+  renderNav(); renderBoard(); renderDetail();
+}
+window.addEventListener("hashchange", route);
+route();
+})();
+</script>
+</body>
+</html>

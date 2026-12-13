@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+#
+# git pre-push hook — for every push from this clone, whoever or whatever makes
+# it (docs/process/git-workflow.md). Installed with `make install-hooks`. The
+# host's branch protection is the control; this tells the author first.
+#
+#   1. No direct push to a protected branch: main, master, develop, staging
+#      (HARNESS_PROTECTED_BRANCHES). They change by pull request, and a push
+#      to a fork's main makes every later pull request from that fork carry it.
+#   2. A pushed tag is a release tag: vMAJOR.MINOR.PATCH or
+#      vMAJOR.MINOR.PATCH-rc.N (HARNESS_TAG_PATTERN).
+#
+# Deletions are not checked. `git push --no-verify` skips the hook, visibly.
+set -euo pipefail
+
+protected="^refs/heads/(${HARNESS_PROTECTED_BRANCHES:-main|master|develop|staging})\$"
+tag_re="${HARNESS_TAG_PATTERN:-^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc\.(0|[1-9][0-9]*))?\$}"
+zero="0000000000000000000000000000000000000000"
+bad=() bad_tags=()
+
+# stdin: <local ref> <local sha> <remote ref> <remote sha>, one line per ref.
+while IFS=' ' read -r _local_ref local_sha remote_ref _remote_sha; do
+  [[ -n "${local_sha}" && "${local_sha}" != "${zero}" ]] || continue
+  case "${remote_ref}" in
+    refs/tags/*) [[ "${remote_ref#refs/tags/}" =~ ${tag_re} ]] || bad_tags+=("${remote_ref#refs/tags/}") ;;
+    refs/heads/*) [[ ! "${remote_ref}" =~ ${protected} ]] || bad+=("${remote_ref#refs/heads/}") ;;
+  esac
+done
+
+if ((${#bad[@]})); then
+  printf 'pre-push: refusing a direct push to a protected branch: %s\n' "${bad[*]}" >&2
+  printf '  push a fix/<name>, feature/<name> or docs/<name> branch to your fork and open a pull request.\n' >&2
+  exit 1
+fi
+if ((${#bad_tags[@]})); then
+  printf 'pre-push: not a release tag: %s\n' "${bad_tags[*]}" >&2
+  printf '  tags are vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-rc.N, and only the maintainer pushes them.\n' >&2
+  exit 1
+fi
+exit 0

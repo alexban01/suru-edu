@@ -14,3 +14,6 @@ sops-edit:
 # Usage: make sops-decrypt FILE=path/to/secrets.enc.yaml
 sops-decrypt:
 	@bash -c 'source "$(CURDIR)/tier4-operations/scripts/sops-unlock.sh" && sops -d "$(FILE)"'
+
+# Agent harness: make ci, check, verify, review, sync, tools, install-hooks (AGENTS.md, "Commands").
+-include tools/harness/harness.mk

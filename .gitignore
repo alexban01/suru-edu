@@ -60,3 +60,6 @@ memory/
 tier1-perimeter/rendered/
 tier2-telemetry/threat-intel/stix2/*.json
 tier3-core/config/opensearch/security-analytics/
+
+# Machine-local AI tool settings (docs/process/harness-maintenance.md, "Local settings")
+.claude/settings.local.json
