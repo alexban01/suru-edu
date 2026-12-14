@@ -64,7 +64,7 @@ expect "absent: no zeekctl deploy" no 'SSH: zeekctl deploy'
 echo "== Zeek present =="
 rc=0; out="$(run_driver 0 false)" || rc=$?
 assert_eq "present: driver returns 0" 0 "${rc}"
-expect "present: local.zeek SCP" yes 'SCP: .*local.zeek'
+expect "present: local.zeek SCP" yes 'SCP[^:]*: .*local.zeek'
 expect "present: zeekctl deploy" yes 'SSH: zeekctl deploy'
 expect "present: no WARN" no 'Zeek not found'
 
