@@ -6,8 +6,8 @@ channel it uses, and for each need the command it takes and whether that command
 runs as root. A driver change that adds a privileged binary updates this file in
 the same change.
 
-Access is least privilege per channel. The OPNsense driver is a scaffold and has
-no matrix yet.
+Access is least privilege per channel. The OPNsense driver has its own matrix:
+[privilege-matrix-opnsense.md](./privilege-matrix-opnsense.md).
 
 ---
 
