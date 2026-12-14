@@ -192,7 +192,9 @@ services:
     cap_drop:
       - ALL
     tmpfs:
-      - /tmp:size=256m,mode=1777
+      # exec: OpenSearch's BC-FIPS provider extracts and dlopen()s libbc-probe.so
+      # from /tmp; Docker tmpfs defaults to noexec -> UnsatisfiedLinkError at boot.
+      - /tmp:size=256m,mode=1777,exec
     depends_on:
       suru.t3.datalake.config-init:
         condition: service_completed_successfully
@@ -288,7 +290,7 @@ services:
     cap_drop:
       - ALL
     tmpfs:
-      - /tmp:size=64m,mode=1777
+      - /tmp:size=64m,mode=1777,exec
     # CAUTION — known deadlock, occurs on BOTH a fresh bootstrap and drift
     # against a surviving volume: (a) fresh bootstrap — DISABLE_INSTALL_DEMO_CONFIG
     # =true disables the image's password-substitution mechanism, so a brand-new
@@ -598,7 +600,9 @@ services:
       - ALL
     read_only: true
     tmpfs:
-      - /tmp:size=16m,mode=1777
+      # exec: provision_smtp_keystore_auth runs opensearch-keystore (a JVM tool),
+      # which loads the same BC-FIPS native library from /tmp as the node.
+      - /tmp:size=16m,mode=1777,exec
     volumes:
       - ../../config/opensearch/security-analytics/detectors:/config/detectors:ro
       - ../../config/opensearch/security-analytics/correlation-rules:/config/correlation-rules:ro
