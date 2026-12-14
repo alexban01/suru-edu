@@ -13,3 +13,4 @@ TIER3_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 
 test:
 	@bash $(TIER3_DIR)/scripts/tests/test-status-ports-template.sh
+	@bash $(TIER3_DIR)/scripts/tests/test-env-example-sources.sh
