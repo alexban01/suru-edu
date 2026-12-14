@@ -265,8 +265,9 @@ settings (`zeek_iface` label, capture filter). These are re-applied on `make dep
 but are non-load-bearing if lost to a GUI save — losing them does not stop Zeek
 from generating protocol logs.
 
-**OPNsense:** OPNsense ships no Zeek package or plugin. Before the Zeek stage the
-OPNsense driver probes the router for `/usr/local/bin/zeekctl`. If it is absent,
+**OPNsense:** Zeek is not part of OPNsense core. Before the Zeek stage the
+OPNsense driver probes the router for `/usr/local/bin/zeekctl` over SSH, in a dry
+run as well, so a dry run needs the router reachable. If it is absent,
 the driver prints `WARN: Zeek not found on the router` and skips both the
 `local.zeek` copy and `zeekctl deploy`; the rest of the deploy continues. If the
 probe itself fails (ssh exits with any status other than 0 or 1), a real deploy

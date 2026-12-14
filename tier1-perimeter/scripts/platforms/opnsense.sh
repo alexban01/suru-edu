@@ -392,10 +392,11 @@ _platform_deploy() {
   echo "[opnsense] WARN: Suricata deploy skipped — direct SCP to /usr/local/etc/suricata/suricata.yaml"
   echo "[opnsense]       is overwritten by os-ids on configctl reload. Use os-ids API (TODO)."
 
-  # Zeek is not part of OPNsense core, and OPNsense 26.7 ships no Zeek package
-  # or plugin, so /usr/local/share/zeek/site is usually missing and the SCP
-  # below would fail the deploy. Probe for zeekctl (read-only, also in dry-run)
-  # and skip the Zeek stage with a warning when it is absent. `test` exits 1
+  # Zeek is not part of OPNsense core and may be absent from the router (#14);
+  # without it /usr/local/share/zeek/site is missing and the SCP below would
+  # fail the deploy. Probe for zeekctl (read-only, also in dry-run, so a dry run
+  # needs the router reachable) and skip the Zeek stage with a warning when it
+  # is absent. `test` exits 1
   # when the file is missing; any other status (ssh's 255) means the probe
   # itself failed, which must not be reported as "Zeek not found". In a real
   # run that fails the deploy with an explicit revert (`return` does not fire
