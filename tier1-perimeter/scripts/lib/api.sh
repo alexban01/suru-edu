@@ -411,7 +411,9 @@ _api_opnsense_request() {
   b64="$(printf '%s' "${OPNSENSE_API_KEY}:${OPNSENSE_API_SECRET}" \
           | base64 | tr -d '\n')"
   {
-    echo "Content-Type: application/json"
+    # OPNsense answers 400 to a JSON Content-Type with an empty body (bodyless
+    # GET), so only send it when there is a body.
+    [[ -n "${body}" ]] && echo "Content-Type: application/json"
     echo "Accept: application/json"
     echo "Authorization: Basic ${b64}"
   } > "${hdrfile}"
@@ -442,7 +444,10 @@ api_health() {
     # /system/restapi/version requires only page-system-restapi — the one
     # privilege all suru-validator calls share. Avoids needing page-status-system.
     pfsense)  api_request GET /system/restapi/version >/dev/null ;;
-    opnsense) api_request GET /core/system/info       >/dev/null ;;
+    # /core/system/info does not exist (404). /ids/service/status is built in
+    # and needs only "Services: Intrusion Detection", which
+    # api_service_status suricata already requires.
+    opnsense) api_request GET /ids/service/status     >/dev/null ;;
   esac
 }
 
