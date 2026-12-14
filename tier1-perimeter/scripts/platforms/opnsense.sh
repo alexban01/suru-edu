@@ -394,31 +394,31 @@ _platform_deploy() {
 
   # Zeek is not part of OPNsense core and may be absent from the router (#14);
   # without it /usr/local/share/zeek/site is missing and the SCP below would
-  # fail the deploy. Probe for zeekctl (read-only, also in dry-run, so a dry run
-  # needs the router reachable) and skip the Zeek stage with a warning when it
-  # is absent. `test` exits 1
-  # when the file is missing; any other status (ssh's 255) means the probe
-  # itself failed, which must not be reported as "Zeek not found". In a real
-  # run that fails the deploy with an explicit revert (`return` does not fire
-  # the ERR trap, see the unbound stage above).
-  local _opn_zeek=false _opn_zeek_rc=0
-  ssh "${ssh_opts[@]}" "${ssh_user}@${target}" "test -x /usr/local/bin/zeekctl" < /dev/null 2>/dev/null \
-    || _opn_zeek_rc=$?
-  case "${_opn_zeek_rc}" in
-    0) _opn_zeek=true
-       _opn_deploy_file "${_OPN_RENDERED_ZEEK_LOCAL}" "${_OPN_REMOTE_ZEEK_LOCAL}" ;;
-    1) echo "[opnsense] WARN: Zeek not found on the router (no /usr/local/bin/zeekctl) — skipping the Zeek stage." ;;
-    *) if [[ "${dry_run}" == "true" ]]; then
-         echo "[opnsense] WARN: (dry-run) could not probe the router for Zeek (ssh rc=${_opn_zeek_rc}) — Zeek stage not shown."
-       else
-         echo "[opnsense] ERROR: could not probe the router for Zeek (ssh rc=${_opn_zeek_rc})." >&2
+  # fail the deploy. Probe for zeekctl and skip the Zeek stage with a warning
+  # when it is absent. A dry run stays offline, like the other stages, and only
+  # says what it would do. `test` exits 1 when the file is missing; any other
+  # status (ssh's 255) means the probe itself failed, which must not be
+  # reported as "Zeek not found": the deploy fails with ssh's own message and an
+  # explicit revert (`return` does not fire the ERR trap, see the unbound stage
+  # above).
+  local _opn_zeek=false _opn_zeek_rc=0 _opn_zeek_err=""
+  if [[ "${dry_run}" == "true" ]]; then
+    echo "[opnsense] (dry-run) Would probe for /usr/local/bin/zeekctl; if present, copy ${_OPN_RENDERED_ZEEK_LOCAL} and run zeekctl deploy."
+  else
+    _opn_zeek_err="$(ssh "${ssh_opts[@]}" "${ssh_user}@${target}" "test -x /usr/local/bin/zeekctl" 2>&1 >/dev/null < /dev/null)" \
+      || _opn_zeek_rc=$?
+    case "${_opn_zeek_rc}" in
+      0) _opn_zeek=true
+         _opn_deploy_file "${_OPN_RENDERED_ZEEK_LOCAL}" "${_OPN_REMOTE_ZEEK_LOCAL}" ;;
+      1) echo "[opnsense] WARN: Zeek not found on the router (no /usr/local/bin/zeekctl) — skipping the Zeek stage." ;;
+      *) echo "[opnsense] ERROR: could not probe the router for Zeek (ssh rc=${_opn_zeek_rc}): ${_opn_zeek_err}" >&2
          if [[ -n "${_opn_backup_remote}" ]]; then
            trap - ERR
            _opn_revert || echo "[opnsense] CRITICAL: revert after the Zeek probe failure did not complete — see above." >&2
          fi
-         return 1
-       fi ;;
-  esac
+         return 1 ;;
+    esac
+  fi
 
   # envsubst does not recognise the @@VAR@@ token style — use sed instead so
   # the deployed config has real values, not literal placeholders.
