@@ -81,12 +81,32 @@ _platform_deploy() {
     fi
   fi
 
-  _opn_deploy_file() {
-    local src="${rendered}/$1" dst="$2"
-    echo "[opnsense] SCP: ${src} -> ${target}:${dst}"
-    if [[ "${dry_run}" != "true" ]]; then
-      scp "${ssh_opts[@]}" "${src}" "${ssh_user}@${target}:${dst}"
+  # Install a local file into a root-owned path on the router (#20). scp cannot
+  # use sudo, so the file is copied into the staging directory the deploy
+  # account owns, then put in place with cp, through sudo unless the account is
+  # root: the two steps of pfSense's _pf_stage_and_install.
+  _opn_stage_and_install() {
+    local src="$1" dst="$2"
+    local stage_path="${_OPN_REMOTE_STAGING}/${dst##*/}"
+    local _SUDO=""
+    [[ "${ssh_user}" != "root" ]] && _SUDO="sudo "
+    echo "[opnsense] SCP (stage): ${src} -> ${target}:${stage_path}"
+    echo "[opnsense] Install: ${stage_path} -> ${dst}"
+    if [[ "${dry_run}" == "true" ]]; then
+      return 0
     fi
+    _opn_remote_exec "mkdir -p '${_OPN_REMOTE_STAGING}'" || return 1
+    scp "${ssh_opts[@]}" "${src}" "${ssh_user}@${target}:${stage_path}" || return 1
+    _opn_remote_exec "${_SUDO}cp '${stage_path}' '${dst}'" || return 1
+    _opn_remote_exec "rm -f '${stage_path}'" \
+      || echo "[opnsense] WARN: could not remove the staged ${stage_path} — harmless, and the next deploy overwrites it."
+  }
+
+  # `|| return 1`: deploy.sh runs under `set -e` without errtrace, so a failure
+  # left as the last command here would exit the shell inside this wrapper and
+  # never reach the ERR-trap revert in _platform_deploy.
+  _opn_deploy_file() {
+    _opn_stage_and_install "${rendered}/$1" "$2" || return 1
   }
 
   _opn_remote_exec() {
@@ -442,7 +462,7 @@ _platform_deploy() {
     -e "s|@@WAN_IFACE@@|${_sng_wan}|g" \
     -e "s|@@LAN_IFACE@@|${_sng_lan}|g" \
     < "${_OPN_SYSLOGNG_TPL}" > "${tmp_syslogng}"
-  [[ "${dry_run}" != "true" ]] && scp "${ssh_opts[@]}" "${tmp_syslogng}" "${ssh_user}@${target}:${_OPN_REMOTE_SYSLOGNG_CONF}"
+  _opn_stage_and_install "${tmp_syslogng}" "${_OPN_REMOTE_SYSLOGNG_CONF}"
   rm -f "${tmp_syslogng}"
 
   _opn_remote_exec "configctl syslog restart"

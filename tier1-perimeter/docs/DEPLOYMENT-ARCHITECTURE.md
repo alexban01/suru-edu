@@ -549,6 +549,12 @@ Mechanism, evidence and verification: the stage comment in
 
 - Uses `pluginctl -s <svc> restart` (OPNsense 21+) with `service` fallback.
 - Uses `configctl template reload all` for post-revert config reload.
+- Installs files into root-owned paths (`local.zeek`, the syslog-ng drop-in)
+  with `_opn_stage_and_install`: `scp` into `/tmp/suru-staging`, which the
+  deploy account creates, then `cp` into place, through `sudo` when
+  `ROUTER_SSH_USER` is not `root`. These are the two steps of pfSense's
+  `_pf_stage_and_install`, so the deploy account needs no write access to
+  system directories.
 - Marked with `[STUB: ...]` comments where router-side verification is
   required before production use.
 - **Not production-validated.** Use `pfsense.sh` as the authoritative
