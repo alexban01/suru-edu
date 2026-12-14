@@ -29,7 +29,7 @@ cat > "${WORK}/bin/ssh" <<'STUB'
 printf '%s\n' "${!#}" >> "${SSH_LOG}"
 case "${!#}" in
   "test -x /usr/local/bin/zeekctl")
-    [[ "${ZEEK_PRESENT:-1}" == 255 ]] && echo "ssh: connect to host router.test port 22: Connection refused" >&2
+    [[ "${ZEEK_PRESENT:-1}" == 255 ]] && echo "ssh: connect to host router.example.com port 22: Connection refused" >&2
     exit "${ZEEK_PRESENT:-1}" ;;
 esac
 exit 0
@@ -38,7 +38,7 @@ printf '#!/usr/bin/env bash\nexit 0\n' > "${WORK}/bin/scp"
 chmod +x "${WORK}/bin/ssh" "${WORK}/bin/scp"
 export PATH="${WORK}/bin:${PATH}" SSH_LOG="${WORK}/ssh.log"
 
-export ROUTER_PLATFORM=opnsense ROUTER_HOST=router.test SURU_SKIP_BACKUP=true SURU_SKIP_XML_VERIFY=true
+export ROUTER_PLATFORM=opnsense ROUTER_HOST=router.example.com SURU_SKIP_BACKUP=true SURU_SKIP_XML_VERIFY=true
 unset OPNSENSE_API_KEY || true
 
 run_driver() { # ZEEK_PRESENT dry_run -> prints driver output, returns its rc
@@ -46,7 +46,7 @@ run_driver() { # ZEEK_PRESENT dry_run -> prints driver output, returns its rc
   ( export ZEEK_PRESENT="$1"
     # shellcheck source=../../platforms/opnsense.sh
     source "${DRIVER}"
-    _platform_deploy router.test "${WORK}/rendered" "$2" false ) 2>&1
+    _platform_deploy router.example.com "${WORK}/rendered" "$2" false ) 2>&1
 }
 has() { grep -q -- "$1" <<< "${out}"; }
 expect() { # label yes|no pattern

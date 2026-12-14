@@ -270,8 +270,9 @@ OPNsense driver probes the router for `/usr/local/bin/zeekctl` over SSH. If it i
 absent, the driver prints `WARN: Zeek not found on the router` and skips both the
 `local.zeek` copy and `zeekctl deploy`; the rest of the deploy continues. If the
 probe itself fails (ssh exits with any status other than 0 or 1), the deploy
-stops with an error that carries ssh's message and reverts `config.xml`. A dry
-run makes no SSH connection and only prints what it would probe.
+stops with an error that carries ssh's message and, when a pre-deploy backup
+was taken, reverts `config.xml`. A dry run makes no SSH connection and only
+prints what it would probe.
 
 **Intel path invariant:** the intel read path in `suru-base.zeek` is
 `/usr/local/share/zeek/intel/suru-ioc.dat`. This must always match
