@@ -50,6 +50,9 @@ bash tier4-operations/scripts/deploy.sh logs --service suru.t4.frontdoor.proxy
 bash tier4-operations/scripts/deploy.sh reload          # nginx reload
 bash tier4-operations/scripts/deploy.sh register-dns    # router-side DNS for FRONTDOOR_FQDN
 bash tier4-operations/scripts/deploy.sh --help
+
+# Tests
+make -C tier4-operations test
 ```
 
 ## Tier Boundary

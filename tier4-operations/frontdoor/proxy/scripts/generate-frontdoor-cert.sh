@@ -166,6 +166,14 @@ run_openssl "sign cert with Root CA (${CA_DIR}/root-ca.pem)" \
 
 rm -f "${CERT_DIR}/frontdoor.csr"
 chmod 600 "${CERT_DIR}/frontdoor-key.pem"
+# nginx runs as uid 101 (compose `user: "101:101"`) and reads the key through
+# the ./certs bind mount, so the key must be owned by 101, not by whoever ran
+# this script.
+if [[ $EUID -eq 0 ]]; then
+  chown 101:101 "${CERT_DIR}/frontdoor-key.pem"
+else
+  echo "[WARN] Not root: run 'sudo chown 101:101 ${CERT_DIR}/frontdoor-key.pem' or nginx cannot read its key" >&2
+fi
 chmod 644 "${CERT_DIR}/frontdoor.pem"
 
 # Place a copy of the public Root CA alongside the frontdoor cert so the whole
