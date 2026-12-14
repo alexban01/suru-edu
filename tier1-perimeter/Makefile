@@ -112,6 +112,7 @@ test:
 	@bash $(REPO_ROOT)/tier1-perimeter/scripts/lib/tests/test-pki-dir-norepo.sh
 	@bash $(REPO_ROOT)/tier1-perimeter/scripts/tests/test-deploy-rendered-dir.sh
 	@bash $(REPO_ROOT)/tier1-perimeter/scripts/lib/tests/test-opnsense-localzones-stage.sh
+	@bash $(REPO_ROOT)/tier1-perimeter/scripts/lib/tests/test-opnsense-staged-install.sh
 	@bash $(REPO_ROOT)/tier1-perimeter/opnsense/tests/test-unbound-localzones.sh
 	@bash $(REPO_ROOT)/tier1-perimeter/scripts/tests/test-syslog-ng-metrics.sh
 
