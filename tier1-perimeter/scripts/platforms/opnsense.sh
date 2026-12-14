@@ -102,8 +102,11 @@ _platform_deploy() {
       || echo "[opnsense] WARN: could not remove the staged ${stage_path} — harmless, and the next deploy overwrites it."
   }
 
+  # `|| return 1`: deploy.sh runs under `set -e` without errtrace, so a failure
+  # left as the last command here would exit the shell inside this wrapper and
+  # never reach the ERR-trap revert in _platform_deploy.
   _opn_deploy_file() {
-    _opn_stage_and_install "${rendered}/$1" "$2"
+    _opn_stage_and_install "${rendered}/$1" "$2" || return 1
   }
 
   _opn_remote_exec() {

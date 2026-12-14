@@ -22,7 +22,15 @@ trap 'rm -rf -- "${WORK}"' EXIT
 mkdir -p "${WORK}/bin"
 # Each stub logs its last argument: the remote command for ssh, the
 # destination (user@host:path) for scp.
-printf '#!/usr/bin/env bash\nprintf "%%s\\n" "${!#}" >> "${SSH_LOG}"\nexit 0\n' > "${WORK}/bin/ssh"
+# The ssh stub exits 1 for a remote command matching FAIL_ON (a glob), to
+# simulate a failed install.
+cat > "${WORK}/bin/ssh" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "${!#}" >> "${SSH_LOG}"
+# shellcheck disable=SC2053  # FAIL_ON is a glob on purpose
+[[ -n "${FAIL_ON:-}" && "${!#}" == ${FAIL_ON} ]] && exit 1
+exit 0
+STUB
 printf '#!/usr/bin/env bash\nprintf "%%s\\n" "${!#}" >> "${SCP_LOG}"\nexit 0\n' > "${WORK}/bin/scp"
 chmod +x "${WORK}/bin/ssh" "${WORK}/bin/scp"
 export PATH="${WORK}/bin:${PATH}" SSH_LOG="${WORK}/ssh.log" SCP_LOG="${WORK}/scp.log"
@@ -71,5 +79,31 @@ if grep -q "Install: ${STAGE}/suru.conf -> ${SNG}" <<< "${out}"; then
 else
   _fail "dry-run: says what it would install"
 fi
+
+# A failed install must stop the deploy and reach the config.xml revert. The
+# driver runs in its own bash process, as deploy.sh runs it (set -euo pipefail,
+# no errtrace): called in a `|| rc=$?` context, set -e and the ERR trap would
+# be off and the test would not see what deploy.sh does. The backup is taken
+# through the stubs and kept in the work directory.
+run_failing() { # FAIL_ON glob -> prints driver output, returns its rc
+  : > "${SSH_LOG}"; : > "${SCP_LOG}"
+  ROUTER_SSH_USER=deploy-user FAIL_ON="$1" SURU_SKIP_BACKUP=false SURU_BACKUP_PASSWORD=test-only \
+    DRIVER="${DRIVER}" WORK="${WORK}" bash -c '
+      set -euo pipefail
+      source "${DRIVER}"
+      _OPN_LOCAL_BACKUP_DIR="${WORK}/backups"
+      _platform_deploy router.example.com "${WORK}/rendered" false false' 2>&1
+}
+for what in local.zeek suru.conf; do
+  echo "== Install of ${what} fails =="
+  rc=0; out="$(run_failing "sudo cp *${what}'")" || rc=$?
+  if [[ "${rc}" -ne 0 ]]; then _pass "${what}: deploy fails"; else _fail "${what}: deploy fails"; fi
+  if grep -q '=== Revert complete ===' <<< "${out}"; then
+    _pass "${what}: config.xml reverted"
+  else
+    _fail "${what}: config.xml reverted"
+  fi
+  expect_logged "${what}: no zeekctl deploy" no "${SSH_LOG}" "zeekctl deploy"
+done
 
 test_summary

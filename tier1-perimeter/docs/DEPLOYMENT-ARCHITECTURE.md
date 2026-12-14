@@ -551,7 +551,7 @@ Mechanism, evidence and verification: the stage comment in
 - Uses `configctl template reload all` for post-revert config reload.
 - Installs files into root-owned paths (`local.zeek`, the syslog-ng drop-in)
   with `_opn_stage_and_install`: `scp` into `/tmp/suru-staging`, which the
-  deploy account owns, then `cp` into place, through `sudo` when
+  deploy account creates, then `cp` into place, through `sudo` when
   `ROUTER_SSH_USER` is not `root`. These are the two steps of pfSense's
   `_pf_stage_and_install`, so the deploy account needs no write access to
   system directories.
